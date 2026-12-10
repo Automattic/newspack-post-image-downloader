@@ -179,6 +179,22 @@ class Test_Downloader extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Tests the `does_uri_match_host_maybe_root_relative` function.
+	 *
+	 * @dataProvider providerUriHostMatchingMaybeRootRelative
+	 *
+	 * @param string[] $srcs            URIs whose host we're testing.
+	 * @param array    $hosts           Array of hosts to check for.
+	 * @param bool     $result_expected Expected result.
+	 */
+	public function test_uri_host_matching_maybe_root_relative( $srcs, $hosts, $result_expected ) {
+		foreach ( $srcs as $src ) {
+			$result_actual = $this->downloader->does_uri_match_host_maybe_root_relative( $src, $hosts );
+			$this->assertSame( $result_expected, $result_actual );
+		}
+	}
+
+	/**
 	 * Tests the `get_non_intermediate_img_url` function.
 	 *
 	 * @dataProvider providerGetNonIntermediateImgUrl
@@ -247,6 +263,19 @@ class Test_Downloader extends WP_UnitTestCase {
 	 */
 	public function test_get_all_urls_from_html( $html, $result_expected ) {
 		$result_actual = $this->downloader->get_all_urls_from_html( $html );
+		$this->assertSame( $result_expected, $result_actual );
+	}
+
+	/**
+	 * Tests the `get_all_urls_from_html` function with validation disabled.
+	 *
+	 * @dataProvider providerGetAllUrlsFromHtmlNoValidation
+	 *
+	 * @param string $html            The HTML content to parse.
+	 * @param array  $result_expected The expected array of URLs.
+	 */
+	public function test_get_all_urls_from_html_no_validation( $html, $result_expected ) {
+		$result_actual = $this->downloader->get_all_urls_from_html( $html, false );
 		$this->assertSame( $result_expected, $result_actual );
 	}
 
@@ -447,6 +476,26 @@ class Test_Downloader extends WP_UnitTestCase {
 			[
 				'https://www.host1.com/path/img.jpg',
 				[ 'www.host2.*' ],
+				false,
+			],
+		];
+	}
+
+	/**
+	 * DataProvider for test_uri_host_matching_maybe_root_relative.
+	 *
+	 * @return array[]
+	 */
+	public function providerUriHostMatchingMaybeRootRelative() {
+		return [
+			[
+				[ 'https://host1.com/path/img.jpg', '//youtube.com/video/watch?id=123', '/relative/image.jpg' ],
+				[ 'host1.com', 'youtube.com', '/' ],
+				true,
+			],
+			[
+				[ 'https://www.host1.com/path/img.jpg', '//youtube.com/video/watch?id=123', '///triple-slash/file.txt', '../relative/image.jpg' ],
+				[ '/' ],
 				false,
 			],
 		];
@@ -736,12 +785,48 @@ class Test_Downloader extends WP_UnitTestCase {
 					<a href="/absolute/audio.mp3">absolute</a>
 				',
 				[
-					// href attribute is crawled first, but relative urls are filtered out: 'relative/audio.mp3' .
-					'/absolute/audio.mp3', // href attribute is crawled first.
+					// href attribute is crawled first, but relative urls ('relative/audio.mp3') are filtered out.
+					'/absolute/audio.mp3', // href attribute is crawled first. Root-relative URLs are valid.
 					'https://example.com/app.js', // src attribute is crawled after href.
 					'/image.jpg', // src attribute is crawled after href.
 					'http://example.com/background.jpg', // data-background is crawled after src, but before poster.
-					'//example.com/poster.png', // post is crawled later.
+					'//example.com/poster.png', // poster is crawled later. Protocol-relative URLs are valid.
+				],
+			],
+		];
+	}
+
+	/**
+	 * DataProvider for test_get_all_urls_from_html_no_validation.
+	 *
+	 * @return array[]
+	 */
+	public function providerGetAllUrlsFromHtmlNoValidation() {
+		return [
+			// Complex HTML with mixed elements including invalid relative URLs.
+			[
+				'
+					<video poster="//example.com/poster.png"></video>
+					<section data-background="http://example.com/background.jpg"></section>
+					<script src="https://example.com/app.js"></script>
+					<img src="/image.jpg" />
+					<a href="relative/audio.mp3">relative</a>
+					<a href="/absolute/audio.mp3">absolute</a>
+					<div href="div-href" src="div-src" data-src="div-data-src" srcset="/image-300w.jpg 300w, image-600w.jpg 600w">http://example.com/div-text<div>
+				',
+				[
+					'relative/audio.mp3', // href attribute is crawled first. Invalid URLs are returned when validation is disabled.
+					'/absolute/audio.mp3', // href attribute is crawled first.
+					'div-href', // href attribute is crawled first.
+					'https://example.com/app.js', // src attribute is crawled after href.
+					'/image.jpg', // src attribute is crawled after href.
+					'div-src', // src attribute is crawled after href.
+					'div-data-src', // data-src attr.
+					'http://example.com/background.jpg', // data-background is crawled after src, but before poster.
+					'//example.com/poster.png', // poster is crawled later.
+					'/image-300w.jpg', // srcset after all attributes.
+					'image-600w.jpg', // srcset after all attributes.
+					'http://example.com/div-text', // full url scan.
 				],
 			],
 		];
