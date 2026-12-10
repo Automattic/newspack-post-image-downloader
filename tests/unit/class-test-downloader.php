@@ -188,7 +188,7 @@ class Test_Downloader extends WP_UnitTestCase {
 	 * @param bool     $result_expected Expected result.
 	 */
 	public function test_uri_host_matching_maybe_root_relative( $srcs, $hosts, $result_expected ) {
-		foreach( $srcs as $src ) {
+		foreach ( $srcs as $src ) {
 			$result_actual = $this->downloader->does_uri_match_host_maybe_root_relative( $src, $hosts );
 			$this->assertSame( $result_expected, $result_actual );
 		}
