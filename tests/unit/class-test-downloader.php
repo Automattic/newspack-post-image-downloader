@@ -743,6 +743,11 @@ class Test_Downloader extends WP_UnitTestCase {
 				'<div>Some text</div>',
 				[],
 			],
+			// HTML with empty urls (and anything where "trim" makes the URL empty).
+			[
+				"<a href=''>empty</a><a href=' '>space</a><a href=' \n \r \t \0 '>trim caracters</a>",
+				[],
+			],          
 			// HTML with various URL attributes.
 			[
 				'<a href="https://example.com/link">Link</a><img src="https://example.com/image.jpg" alt="Test">',
@@ -803,6 +808,11 @@ class Test_Downloader extends WP_UnitTestCase {
 	 */
 	public function providerGetAllUrlsFromHtmlNoValidation() {
 		return [
+			// HTML with empty urls (and anything where "trim" makes the URL empty).
+			[
+				"<a href=''>empty</a><a href=' '>space</a><a href=' \n \r \t \0 '>trim caracters</a>",
+				[],
+			],          
 			// Complex HTML with mixed elements including invalid relative URLs.
 			[
 				'

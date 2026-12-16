@@ -1496,7 +1496,7 @@ class Downloader {
 		if ( $this->is_url_root_relative( $uri ) ) {
 			return in_array( '/', $hosts, true );
 		}
-		
+
 		// Remove '/' just incase when doing the hostname matching.
 		$hosts = array_filter( $hosts, fn ( $v ) => trim( $v ) !== '/' );
 
@@ -1707,7 +1707,7 @@ class Downloader {
 	 * absolute URLs from text content. This hybrid approach tries to optimize relevance and accuracy.
 	 *
 	 * @param string $html     HTML.
-	 * @param bool   $validate Whether to validate URLs. Default `true` will remove in-invalid urls (this is backward compatible).
+	 * @param bool   $validate Whether to validate URLs. Default `true` will remove invalid urls (this is backward compatible).
 	 *
 	 * @return array An array of unique URLs. (By default, only valid/supported URLs are returned - control this behavior with the $validate arg.)
 	 */
@@ -1756,6 +1756,7 @@ class Downloader {
 		$urls = array_merge( $urls, $this->get_absolute_urls_from_text( $html ) );
 
 		// Clean up results.
+		$urls = array_map( 'trim', $urls );
 		$urls = array_unique( $urls );
 		$urls = array_filter(
 			$urls,
@@ -1763,7 +1764,6 @@ class Downloader {
 				return ! empty( $url );
 			}
 		);
-		$urls = array_map( 'trim', $urls );
 		
 		// Filter out invalid URLs if validate argument is true.
 		if ( $validate ) {
